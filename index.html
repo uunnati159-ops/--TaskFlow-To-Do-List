@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TaskFlow — Modern To-Do List</title>
+  <meta
+    name="description"
+    content="A clean, modern, and responsive To-Do List web app with filtering, inline editing, priorities, and localStorage persistence."
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="bg-decoration" aria-hidden="true">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="blob blob-3"></div>
+  </div>
+
+  <main class="app-shell">
+    <section class="todo-card" aria-label="To-Do List Application">
+      <!-- Header -->
+      <header class="app-header">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 11l3 3L22 4" />
+              <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+            </svg>
+          </div>
+          <div class="brand-text">
+            <h1>TaskFlow</h1>
+            <p id="todayDate" class="date-label"></p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          id="themeToggle"
+          class="icon-btn theme-toggle"
+          aria-label="Toggle dark mode"
+          title="Toggle light/dark theme"
+        >
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+          </svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+          </svg>
+        </button>
+      </header>
+
+      <!-- Progress Overview -->
+      <section class="stats-panel" aria-label="Task progress summary">
+        <div class="stats-row">
+          <div class="stat-chips">
+            <span class="stat-chip">
+              <strong id="statTotal">0</strong> Total
+            </span>
+            <span class="stat-chip stat-pending">
+              <strong id="statPending">0</strong> Pending
+            </span>
+            <span class="stat-chip stat-completed">
+              <strong id="statCompleted">0</strong> Done
+            </span>
+          </div>
+          <span id="progressPercent" class="progress-percent">0%</span>
+        </div>
+        <div
+          class="progress-track"
+          role="progressbar"
+          aria-labelledby="progressLabel"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow="0"
+          id="progressBar"
+        >
+          <span id="progressLabel" class="sr-only">Task completion progress</span>
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+      </section>
+
+      <!-- Add Task Form -->
+      <form id="taskForm" class="task-form" novalidate>
+        <div class="input-row">
+          <label for="taskInput" class="sr-only">New task description</label>
+          <input
+            type="text"
+            id="taskInput"
+            class="task-input"
+            placeholder="What needs to be done?"
+            maxlength="200"
+            autocomplete="off"
+          />
+          <button type="submit" class="btn-primary" id="addTaskBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            <span>Add Task</span>
+          </button>
+        </div>
+
+        <div class="meta-row">
+          <div class="meta-group">
+            <label for="prioritySelect" class="meta-label">Priority</label>
+            <select id="prioritySelect" class="meta-select" aria-label="Task priority">
+              <option value="low">Low</option>
+              <option value="medium" selected>Medium</option>
+              <option value="high">High</option>
+            </select>
+          </div>
+
+          <div class="meta-group">
+            <label for="dueDateInput" class="meta-label">Due date</label>
+            <input
+              type="date"
+              id="dueDateInput"
+              class="meta-input"
+              aria-label="Task due date (optional)"
+            />
+          </div>
+        </div>
+
+        <p id="formError" class="form-error" role="alert" aria-live="assertive"></p>
+      </form>
+
+      <!-- Filter & Search Controls -->
+      <div class="controls-bar">
+        <div class="filter-tabs" role="tablist" aria-label="Filter tasks">
+          <button
+            type="button"
+            role="tab"
+            class="filter-tab active"
+            data-filter="all"
+            aria-selected="true"
+          >
+            All <span class="tab-count" id="countAll">0</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="filter-tab"
+            data-filter="pending"
+            aria-selected="false"
+          >
+            Pending <span class="tab-count" id="countPending">0</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="filter-tab"
+            data-filter="completed"
+            aria-selected="false"
+          >
+            Completed <span class="tab-count" id="countCompleted">0</span>
+          </button>
+        </div>
+
+        <div class="search-box">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8" />
+            <path d="M21 21l-4.35-4.35" />
+          </svg>
+          <label for="searchInput" class="sr-only">Search tasks</label>
+          <input
+            type="search"
+            id="searchInput"
+            class="search-input"
+            placeholder="Search tasks..."
+            autocomplete="off"
+          />
+        </div>
+      </div>
+
+      <!-- Task List -->
+      <section class="list-section" aria-label="Tasks list">
+        <ul id="taskList" class="task-list" aria-live="polite"></ul>
+
+        <!-- Empty State -->
+        <div id="emptyState" class="empty-state" hidden>
+          <div class="empty-illustration" aria-hidden="true">
+            <svg viewBox="0 0 64 64" fill="none">
+              <rect x="12" y="10" width="40" height="44" rx="10" stroke="currentColor" stroke-width="2.5" opacity="0.45" />
+              <path d="M22 24h20M22 33h14M22 42h10" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" opacity="0.45" />
+              <circle cx="46" cy="44" r="10" fill="var(--surface-solid)" stroke="var(--accent)" stroke-width="2.5" />
+              <path d="M42.5 44l2.4 2.4 4.8-4.8" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </div>
+          <h2 id="emptyTitle">No tasks yet</h2>
+          <p id="emptyDescription">Add your first task above to start organizing your day.</p>
+          <button type="button" id="loadSampleBtn" class="btn-ghost" hidden>
+            Load sample tasks
+          </button>
+        </div>
+      </section>
+
+      <!-- Footer -->
+      <footer class="app-footer">
+        <span id="footerSummary" class="footer-summary">0 pending tasks</span>
+        <div class="footer-actions">
+          <button type="button" id="clearCompletedBtn" class="btn-link" disabled>
+            Clear completed
+          </button>
+        </div>
+      </footer>
+    </section>
+  </main>
+
+  <!-- Toast Notification (supports Undo on delete) -->
+  <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>
